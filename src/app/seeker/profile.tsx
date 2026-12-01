@@ -10,6 +10,7 @@ import { fieldByKey } from '@/data/registration';
 import { completeness, jobPeriod, linkKinds, studyPeriod, totalExperience, useSeeker } from '@/data/seeker';
 import type { FieldEntry } from '@/data/signup';
 import { AvailCard } from '@/features/availability/Available';
+import { VideoReel } from '@/features/media/VideoReel';
 import { openPhotos, openVideo } from '@/features/media/viewer';
 import { PlanChip } from '@/features/profile/seekerPlan';
 import { CodeTile, Completeness, Panel, TimelineItem } from '@/features/profile/ui';
@@ -275,15 +276,20 @@ export default function Profile() {
           <Panel
             title="Video presentation"
             right={
+              max ? (
               <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: c.successBack, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Icon name="view" size={14} color="successText" />
                 <Text variant="caption" weight={700} color="successText">
                   {p.stats.videoViews} views
                 </Text>
               </View>
+              ) : null
             }>
-            <Pressable
-              onPress={() =>
+            <VideoReel
+              videos={[{ poster: p.video.poster, duration: p.video.duration, title: 'Video presentation' }]}
+              views={String(p.stats.videoViews)}
+              hint="Employers watch it first. A short, smiling intro gets more invites."
+              onOpen={() =>
                 openVideo({
                   own: true,
                   poster: p.video!.poster,
@@ -296,19 +302,11 @@ export default function Profile() {
                   text: p.about,
                 })
               }
-              accessibilityRole="button"
-              accessibilityLabel="Play video presentation"
-              style={{ height: 200, borderRadius: 18, overflow: 'hidden', backgroundColor: '#232426', alignItems: 'center' }}>
-              <Image source={p.video.poster} contentFit="cover" contentPosition={{ top: '25%' }} style={{ width: 130, height: 200, backgroundColor: '#2C2140' }} />
-              <View style={{ position: 'absolute', top: 74, width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="play" size={22} color="#18191C" />
-              </View>
-              <View style={{ position: 'absolute', right: 10, bottom: 10, height: 24, paddingHorizontal: 8, borderRadius: 999, backgroundColor: 'rgba(24,25,27,0.7)', justifyContent: 'center' }}>
-                <Text variant="caption" weight={600} color="#FFFFFF">
-                  {p.video.duration}
-                </Text>
-              </View>
-            </Pressable>
+              own={{
+                onReplace: () => router.push('/profile/general'),
+                add: max ? { label: 'Add video', sub: 'Up to 5 on Max', onPress: () => router.push('/profile/general') } : undefined,
+              }}
+            />
           </Panel>
         ) : null}
 

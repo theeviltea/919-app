@@ -11,6 +11,7 @@ import { mockImg } from '@/data/mock';
 import { findCandidate } from '@/data/talentPool';
 import { FlashTile } from '@/features/availability/Available';
 import { PremiumSheet } from '@/features/hire/PremiumSheet';
+import { VideoReel } from '@/features/media/VideoReel';
 import { openPhotos, openVideo } from '@/features/media/viewer';
 import { CodeTile, Panel, TimelineItem } from '@/features/profile/ui';
 import { EmpSeekerProfileSkeleton } from '@/features/skeletons/EmpSeekerProfileSkeleton';
@@ -210,82 +211,37 @@ export function CandidateProfile({ viewer = 'employer' }: { viewer?: 'employer' 
           </View>
         </Panel>
 
-        {cand.video && media.videos > 1 ? (
+        {cand.video ? (
           <Panel
-            title={`Videos ${media.videos}`}
+            title={media.videos > 1 ? `Videos ${media.videos}` : 'Video presentation'}
             right={
+              media.videos > 1 ? (
               <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: c.successBack, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Icon name="view" size={14} color="successText" />
                 <Text variant="caption" weight={700} color="successText">
                   {cand.video.views} views
                 </Text>
               </View>
+              ) : null
             }>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
-              {VIDEO_TITLES.slice(0, media.videos).map((title, i) => (
-                <Pressable
-                  key={title}
-                  onPress={() =>
-                    openVideo({ poster: cand.photo, duration: i ? ['0:32', '0:28'][i - 1] : cand.video!.duration, label: title, name: p.fullName, tier: cand.tier, avatar: cand.photo, subtitle: `${cand.role} · ${cand.city}`, text: i ? undefined : p.about })
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={`Play ${title}`}
-                  style={{ width: 140, gap: 6 }}>
-                  <View style={{ height: 200, borderRadius: 16, overflow: 'hidden', backgroundColor: cand.tint }}>
-                    <Image source={cand.photo} contentFit="cover" contentPosition={CROPS[i]?.pos ?? 'center'} style={{ width: '100%', height: '100%', transform: [{ scale: CROPS[i]?.scale ?? 1 }] }} />
-                    <View style={{ position: 'absolute', left: 50, top: 80, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name="play" size={18} color="#18191C" />
-                    </View>
-                    <View style={{ position: 'absolute', right: 8, bottom: 8, height: 22, paddingHorizontal: 7, borderRadius: 999, backgroundColor: 'rgba(24,25,27,0.7)', justifyContent: 'center' }}>
-                      <Text variant="caption" weight={600} color="#FFFFFF" style={{ fontSize: 11 }}>
-                        {i ? ['0:32', '0:28'][i - 1] : cand.video!.duration}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text variant="bodyS" weight={600} numberOfLines={1} style={{ fontSize: 13 }}>
-                    {title}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </Panel>
-        ) : cand.video ? (
-          <Panel
-            title="Video presentation"
-            right={
-              <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: c.successBack, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Icon name="view" size={14} color="successText" />
-                <Text variant="caption" weight={700} color="successText">
-                  {cand.video.views} views
-                </Text>
-              </View>
-            }>
-            <Pressable
-              onPress={() =>
+            <VideoReel
+              videos={VIDEO_TITLES.slice(0, media.videos).map((title, i) => ({ poster: cand.photo, duration: i ? ['0:32', '0:28'][i - 1] : cand.video!.duration, title, crop: CROPS[i] }))}
+              views={cand.video.views}
+              tint={cand.tint}
+              hint={seekerView ? `See how ${first} talks and presents.` : `See how ${first} talks and presents before you message.`}
+              onOpen={(i) =>
                 openVideo({
                   poster: cand.photo,
-                  duration: cand.video!.duration,
-                  label: 'Video presentation',
+                  duration: i ? ['0:32', '0:28'][i - 1] : cand.video!.duration,
+                  label: VIDEO_TITLES[i],
                   name: p.fullName,
                   tier: cand.tier,
                   avatar: cand.photo,
                   subtitle: `${cand.role} · ${cand.city}`,
-                  text: p.about,
+                  text: i ? undefined : p.about,
                 })
               }
-              accessibilityRole="button"
-              accessibilityLabel="Play video presentation"
-              style={{ height: 200, borderRadius: 18, overflow: 'hidden', backgroundColor: '#232426', alignItems: 'center' }}>
-              <Image source={cand.photo} contentFit="cover" contentPosition={{ top: '25%' }} style={{ width: 130, height: 200, backgroundColor: cand.tint }} />
-              <View style={{ position: 'absolute', top: 74, width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="play" size={22} color="#18191C" />
-              </View>
-              <View style={{ position: 'absolute', right: 10, bottom: 10, height: 24, paddingHorizontal: 8, borderRadius: 999, backgroundColor: 'rgba(24,25,27,0.7)', justifyContent: 'center' }}>
-                <Text variant="caption" weight={600} color="#FFFFFF">
-                  {cand.video.duration}
-                </Text>
-              </View>
-            </Pressable>
+            />
           </Panel>
         ) : null}
 
