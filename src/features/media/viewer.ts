@@ -19,6 +19,8 @@ export type VideoItem = {
   text?: string;
   /** The seeker's own presentation: shows Replace instead of contact actions. */
   own?: boolean;
+  /** Horizontal uploads play letterboxed: a 16:9 frame in the middle of a black screen. */
+  orientation?: 'vertical' | 'horizontal';
 };
 
 // Prototype hand-off between a screen and the full-screen viewers: image sources are not URL-serialisable.

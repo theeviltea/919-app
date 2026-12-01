@@ -29,8 +29,11 @@ const CROPS = [
 ] as const;
 
 /** Plan limits drive what a profile can show (product rules §12): Free and Premium 10 photos / 1 video, Max 20 / 5. */
-const mediaOf = (tier: string | undefined, base: number) => (tier === 'max' ? { photos: 14, videos: 3 } : { photos: base, videos: 1 });
-const VIDEO_TITLES = ['Video presentation', 'At work', 'Behind the scenes'];
+const mediaOf = (tier: string | undefined, base: number, seed: number) => (tier === 'max' ? { photos: 14, videos: [2, 3, 5][seed % 3] } : { photos: base, videos: 1 });
+const VIDEO_TITLES = ['Video presentation', 'At work', 'Behind the scenes', 'Showreel', 'On stage'];
+const VIDEO_DURATIONS = ['0:32', '0:28', '0:51', '0:19'];
+/** Prototype: most clips are vertical; some people uploaded horizontal ones, mixed in a stable pattern per profile. */
+const orientationOf = (seed: number, i: number): 'vertical' | 'horizontal' => ((seed + i) % 3 === 1 ? 'horizontal' : 'vertical');
 
 /**
  * Seeker profile as someone else sees it. `employer` (EmpSeekerProfile): save, CV, contact request (EmpContactSheet)
@@ -61,7 +64,8 @@ export function CandidateProfile({ viewer = 'employer' }: { viewer?: 'employer' 
     );
   }
   const p = profileOf(cand);
-  const media = mediaOf(cand.tier, p.gallery.length);
+  const seed = Number(cand.id.replace(/\D/g, '')) || 0;
+  const media = mediaOf(cand.tier, p.gallery.length, seed);
   const max = cand.tier === 'max';
   const tiles = media.photos > 3 ? [...p.gallery, ...p.gallery].slice(0, 6) : p.gallery;
   const first = cand.name.split(' ')[0];
@@ -225,15 +229,16 @@ export function CandidateProfile({ viewer = 'employer' }: { viewer?: 'employer' 
               ) : null
             }>
             <VideoReel
-              videos={VIDEO_TITLES.slice(0, media.videos).map((title, i) => ({ poster: cand.photo, duration: i ? ['0:32', '0:28'][i - 1] : cand.video!.duration, title, crop: CROPS[i] }))}
+              videos={VIDEO_TITLES.slice(0, media.videos).map((title, i) => ({ poster: cand.photo, duration: i ? VIDEO_DURATIONS[i - 1] : cand.video!.duration, title, crop: CROPS[i], orientation: orientationOf(seed, i) }))}
               views={cand.video.views}
               tint={cand.tint}
               hint={seekerView ? `See how ${first} talks and presents.` : `See how ${first} talks and presents before you message.`}
               onOpen={(i) =>
                 openVideo({
                   poster: cand.photo,
-                  duration: i ? ['0:32', '0:28'][i - 1] : cand.video!.duration,
+                  duration: i ? VIDEO_DURATIONS[i - 1] : cand.video!.duration,
                   label: VIDEO_TITLES[i],
+                  orientation: orientationOf(seed, i),
                   name: p.fullName,
                   tier: cand.tier,
                   avatar: cand.photo,

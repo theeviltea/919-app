@@ -6,16 +6,20 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Button, Icon, Pressable, Text, type IconName } from '@/components';
 import { useTheme } from '@/theme';
 
-/** One clip. Videos are recorded vertically, so every frame is 9:16. */
+/** One clip. Most are recorded vertically (9:16); a horizontal upload (16:9) gets its own layout. */
 export type ReelVideo = {
   poster: ImageSourcePropType;
   duration: string;
   title: string;
+  orientation?: 'vertical' | 'horizontal';
   /** Prototype only: one mock photo per person, cropped differently per clip. */
   crop?: { scale: number; pos: { top?: string; left?: string } };
 };
 
 const RATIO = 16 / 9;
+/** Row of several clips: one height for all; horizontal clips are shown 4:3 there, full 16:9 in the player. */
+const ROW_H = 224;
+const rowWidth = (v: ReelVideo) => (v.orientation === 'horizontal' ? Math.round((ROW_H * 4) / 3) : Math.round(ROW_H / RATIO));
 
 /** Bottom shade so the title and duration read on any poster. */
 function Shade({ id }: { id: string }) {
@@ -33,12 +37,13 @@ function Shade({ id }: { id: string }) {
 }
 
 /** A 9:16 poster: play button in the middle, title and duration on a shade at the bottom. */
-export function VideoCard({ v, width, onPress, index = 0, tint, showTitle = true, showMeta = true }: { v: ReelVideo; width: number; onPress: () => void; index?: number; tint?: string; showTitle?: boolean; showMeta?: boolean }) {
+export function VideoCard({ v, width, height, onPress, index = 0, tint, showTitle = true, showMeta = true }: { v: ReelVideo; width: number | '100%'; height?: number; onPress: () => void; index?: number; tint?: string; showTitle?: boolean; showMeta?: boolean }) {
   const { c } = useTheme();
-  const play = width >= 150 ? 52 : 44;
+  const h = height ?? (typeof width === 'number' ? Math.round(width * RATIO) : undefined);
+  const play = typeof width !== 'number' || width >= 150 ? 52 : 44;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Play ${v.title}, ${v.duration}`} style={{ width }}>
-      <View style={{ width, height: Math.round(width * RATIO), borderRadius: 20, overflow: 'hidden', backgroundColor: tint ?? c.avatar4 }}>
+      <View style={{ width, height: h, aspectRatio: h ? undefined : RATIO, borderRadius: 20, overflow: 'hidden', backgroundColor: tint ?? c.avatar4 }}>
         <Image
           source={v.poster}
           contentFit="cover"
@@ -72,14 +77,14 @@ export function VideoCard({ v, width, onPress, index = 0, tint, showTitle = true
 }
 
 /** Dashed 9:16 slot after the clips: add one more (own Max profile) or see what Max unlocks. */
-function AddSlot({ width, label, sub, icon, onPress }: { width: number; label: string; sub: string; icon: 'add' | 'lock'; onPress: () => void }) {
+function AddSlot({ width, height, label, sub, icon, onPress }: { width: number; height: number; label: string; sub: string; icon: 'add' | 'lock'; onPress: () => void }) {
   const { c } = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ width }}>
       <View
         style={{
           width,
-          height: Math.round(width * RATIO),
+          height,
           borderRadius: 20,
           borderWidth: 1.5,
           borderStyle: 'dashed',
@@ -115,11 +120,49 @@ type Props = {
 };
 
 /**
- * Video block of a seeker profile, built for vertical clips. One clip: a large 9:16 poster with length, views and
- * actions beside it. Several (Max): a row of 9:16 posters you scroll sideways, titles on the posters.
+ * Video block of a seeker profile, built for vertical clips. One vertical clip: a large 9:16 poster with length, views
+ * and actions beside it. One horizontal clip: a full-width 16:9 poster with numbers and actions below. Several (Max):
+ * a row of posters of one height you scroll sideways (9:16 and, for horizontal clips, 4:3), titles on the posters.
  */
 export function VideoReel({ videos, onOpen, views, tint, hint, own }: Props) {
   const { c } = useTheme();
+  const stats = ([['clock', videos[0]?.duration ?? '', 'Length'], ...(views ? [['view', views, 'Views']] : [])] as [IconName, string, string][]).map(([icon, val, l]) => (
+    <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.input, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={18} color="textBody" />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="title" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22 }}>
+          {val}
+        </Text>
+        <Text variant="caption" color="textBody">
+          {l}
+        </Text>
+      </View>
+    </View>
+  ));
+  if (videos.length === 1 && !own?.add && videos[0].orientation === 'horizontal') {
+    // A horizontal upload: full-width 16:9 poster, numbers and actions below it.
+    return (
+      <View style={{ gap: 14 }}>
+        <VideoCard v={videos[0]} width="100%" onPress={() => onOpen(0)} tint={tint} showTitle={false} showMeta={false} />
+        <View style={{ flexDirection: 'row', gap: 12 }}>{stats}</View>
+        <Text variant="bodyS" color="textBody" style={{ fontSize: 13, lineHeight: 18 }}>
+          {hint}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Button label="Watch" size="s" icon="play-filled" onPress={() => onOpen(0)} />
+          </View>
+          {own ? (
+            <View style={{ flex: 1 }}>
+              <Button label="Replace" size="s" variant="secondary" onPress={own.onReplace} />
+            </View>
+          ) : null}
+        </View>
+      </View>
+    );
+  }
   if (videos.length === 1 && !own?.add) {
     const v = videos[0];
     return (
@@ -127,21 +170,7 @@ export function VideoReel({ videos, onOpen, views, tint, hint, own }: Props) {
         <VideoCard v={v} width={150} onPress={() => onOpen(0)} tint={tint} showTitle={false} showMeta={false} />
         <View style={{ flex: 1, minWidth: 0, justifyContent: 'space-between', paddingVertical: 2 }}>
           <View style={{ gap: 14 }}>
-            {([['clock', v.duration, 'Length'], ...(views ? [['view', views, 'Views']] : [])] as [IconName, string, string][]).map(([icon, val, l]) => (
-              <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.input, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name={icon} size={18} color="textBody" />
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text variant="title" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22 }}>
-                    {val}
-                  </Text>
-                  <Text variant="caption" color="textBody">
-                    {l}
-                  </Text>
-                </View>
-              </View>
-            ))}
+            {stats.map((el) => <View key={el.key} style={{ flexDirection: 'row' }}>{el}</View>)}
             <Text variant="bodyS" color="textBody" style={{ fontSize: 13, lineHeight: 18 }}>
               {hint}
             </Text>
@@ -157,9 +186,9 @@ export function VideoReel({ videos, onOpen, views, tint, hint, own }: Props) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 18 }}>
       {videos.map((v, i) => (
-        <VideoCard key={i} v={v} width={136} index={i} tint={tint} showTitle={videos.length > 1} onPress={() => onOpen(i)} />
+        <VideoCard key={i} v={v} width={rowWidth(v)} height={ROW_H} index={i} tint={tint} showTitle={videos.length > 1} onPress={() => onOpen(i)} />
       ))}
-      {own?.add ? <AddSlot width={136} label={own.add.label} sub={own.add.sub} icon={own.add.locked ? 'lock' : 'add'} onPress={own.add.onPress} /> : null}
+      {own?.add ? <AddSlot width={rowWidth({} as ReelVideo)} height={ROW_H} label={own.add.label} sub={own.add.sub} icon={own.add.locked ? 'lock' : 'add'} onPress={own.add.onPress} /> : null}
     </ScrollView>
   );
 }

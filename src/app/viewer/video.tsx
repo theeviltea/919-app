@@ -64,11 +64,17 @@ export default function VideoPlayer() {
   const pct = (t / total) * 100;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#2C2140' }}>
+    <View style={{ flex: 1, backgroundColor: v.orientation === 'horizontal' ? '#000000' : '#2C2140' }}>
       <Stack.Screen options={{ animation: 'fade', contentStyle: { backgroundColor: '#000000' } }} />
       <StatusBar style="light" />
       <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} style={{ position: 'absolute', inset: 0 }}>
-        <Image source={v.poster} contentFit="cover" contentPosition={{ top: '25%' }} style={{ width: '100%', height: '100%' }} />
+        {v.orientation === 'horizontal' ? (
+          <View style={{ position: 'absolute', inset: 0, justifyContent: 'center' }}>
+            <Image source={v.poster} contentFit="cover" contentPosition={{ top: '25%' }} style={{ width: '100%', aspectRatio: 16 / 9 }} />
+          </View>
+        ) : (
+          <Image source={v.poster} contentFit="cover" contentPosition={{ top: '25%' }} style={{ width: '100%', height: '100%' }} />
+        )}
         {!playing ? (
           <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' }}>
