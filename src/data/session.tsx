@@ -68,6 +68,9 @@ type Session = {
   switchTo: (id: string) => void;
   /** Called by the switching screen when it's done. */
   finishSwitch: () => Account | null;
+  /** Set right after a new account is created: the welcome tour for that role opens on its home screen. */
+  welcome: Role | null;
+  setWelcome: (role: Role | null) => void;
 };
 
 const Ctx = createContext<Session | null>(null);
@@ -82,6 +85,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [fromId, setFromId] = useState<string | null>(null);
   const [leaveId, setLeaveId] = useState<string | null>(null);
+  const [welcome, setWelcome] = useState<Role | null>(null);
 
   const signIn = useCallback((u: User, opts?: { current?: boolean }) => {
     const id = u.id === 'me' ? accountIdFor(u) : u.id;
@@ -142,8 +146,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // `adding` stays on: the code screen may submit once more while it's being dismissed, and that must not sign in again.
         return to;
       },
+      welcome,
+      setWelcome,
     }),
-    [user, accounts, currentId, returnTo, pendingRole, signIn, adding, switching, switchingFrom, switchingId, leaveId],
+    [user, accounts, currentId, returnTo, pendingRole, signIn, adding, switching, switchingFrom, switchingId, leaveId, welcome],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

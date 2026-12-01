@@ -12,6 +12,7 @@ import { SessionProvider } from '@/data/session';
 import { SeekerProvider } from '@/data/seeker';
 import { SignupProvider } from '@/data/signup';
 import { AccountSwitcherProvider } from '@/features/accounts/ui';
+import { WelcomeTour } from '@/features/onboarding/WelcomeTour';
 import { PostGateProvider } from '@/features/post/gate';
 import { fontAssets, ThemeProvider, useTheme } from '@/theme';
 
@@ -25,6 +26,7 @@ function Root() {
       <PostGateProvider>
         <AccountSwitcherProvider>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.back } }} />
+          <WelcomeTour />
         </AccountSwitcherProvider>
       </PostGateProvider>
     </ToastProvider>

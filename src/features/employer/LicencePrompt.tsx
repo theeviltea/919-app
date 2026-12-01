@@ -12,9 +12,10 @@ import { BadgePreview, pickLicence } from './Licence';
 export function LicencePromptSheet() {
   const { c } = useTheme();
   const toast = useToast();
-  const { user } = useSession();
+  const { user, welcome } = useSession();
   const { needsLicence, licence, licencePromptSeen, setLicencePromptSeen, sendLicence } = useEmployer();
-  const visible = user?.role === 'employer' && needsLicence && licence.status === 'none' && !licencePromptSeen;
+  // Waits for the welcome tour: the licence sheet comes right after it.
+  const visible = user?.role === 'employer' && !welcome && needsLicence && licence.status === 'none' && !licencePromptSeen;
   const upload = async () => {
     try {
       const f = await pickLicence();
